@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Mis Finanzas</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#resumen"><span aria-hidden="true">◈</span> Mis Finanzas</a>
+    <nav aria-label="Navegación principal">
+      <a href="#resumen"><span aria-hidden="true">▦</span> Resumen</a>
+      <a href="#movimientos"><span aria-hidden="true">↔</span> Movimientos</a>
+      <a href="#ahorros"><span aria-hidden="true">＄</span> Ahorros</a>
+    </nav>
+    <button id="theme" class="secondary" type="button">☾ Modo oscuro</button>
+  </aside>
+  <main>
+    <header id="resumen" class="page-header">
+      <div><h1>Resumen financiero</h1><p>Consultá tus ingresos, gastos y ahorros en un solo lugar.</p></div>
+      <button id="add-movement" class="primary" type="button">＋ Nuevo movimiento</button>
+    </header>
+    <div id="storage-warning" role="alert" hidden></div>
+    <div class="period">
+      <label for="month">Período</label>
+      <input id="month" type="month" required>
+    </div>
+    <section class="metrics" aria-label="Totales del mes">
+      <article class="card balance"><span>Saldo del mes</span><strong id="balance"></strong><small>Ingresos menos gastos</small></article>
+      <article class="card"><span class="income">↗ Ingresos</span><strong id="income"></strong><small>Total del mes en pesos</small></article>
+      <article class="card"><span class="expense">↘ Gastos</span><strong id="expense"></strong><small>Total del mes en pesos</small></article>
+    </section>
+    <div class="overview">
+      <section class="card" aria-labelledby="chart-title">
+        <h2 id="chart-title">Gastos por categoría</h2>
+        <div class="chart-layout">
+          <div id="donut" class="donut" aria-hidden="true"></div>
+          <div><p id="chart-empty">Todavía no hay gastos en este período.</p><ul id="legend" class="legend"></ul></div>
+        </div>
+      </section>
+      <section id="ahorros" class="card savings" aria-labelledby="savings-title">
+        <h2 id="savings-title">Ahorros en dólares</h2>
+        <p>Saldo acumulado en USD</p>
+        <strong id="usd-balance"></strong>
+        <button id="add-saving" class="secondary" type="button">＋ Registrar ahorro</button>
+        <details><summary>Historial de ahorros</summary><ul id="savings-list" class="savings-list"></ul><button id="export-savings" class="secondary" type="button">↓ Exportar ahorros</button></details>
+      </section>
+    </div>
+    <section id="movimientos" class="card" aria-labelledby="movements-title">
+      <div class="section-header">
+        <div><h2 id="movements-title">Movimientos</h2><p>Ingresos y gastos del período seleccionado.</p></div>
+        <button id="export" class="secondary" type="button">↓ Exportar CSV</button>
+      </div>
+      <div class="filters"><label for="category-filter">Categoría</label><select id="category-filter"></select></div>
+      <p id="table-empty" class="empty"></p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de movimientos">
+        <table>
+          <thead><tr><th scope="col">Fecha</th><th scope="col">Descripción</th><th scope="col">Categoría</th><th scope="col">Monto</th><th scope="col">Acciones</th></tr></thead>
+          <tbody id="movement-list"></tbody>
+        </table>
+      </div>
+    </section>
+    <p id="status" class="sr-only" role="status"></p>
+  </main>
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="entry-form">
+      <div class="section-header"><h2 id="editor-title"></h2><button id="close-editor" class="secondary" type="button" aria-label="Cerrar">×</button></div>
+      <div class="form-grid">
+        <label>Tipo<select name="type"><option value="expense">Gasto</option><option value="income">Ingreso</option><option value="deposit">Depósito en dólares</option><option value="withdrawal">Retiro en dólares</option></select></label>
+        <label>Fecha<input name="date" type="date" required min="1900-01-01" max="9999-12-31"></label>
+        <label><span id="amount-label">Monto</span><input name="amount" type="text" inputmode="decimal" placeholder="Ej. 1250,50" maxlength="18" required></label>
+        <label id="category-field">Categoría<select name="category"></select></label>
+        <label class="full">Descripción<input name="description" maxlength="120" required></label>
+      </div>
+      <p id="form-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button id="cancel" class="secondary" type="button">Cancelar</button><button class="primary" type="submit">Guardar</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
