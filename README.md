@@ -12,6 +12,12 @@ Aplicación web para llevar tus ingresos, gastos y ahorros personales. Funciona 
 6. Seleccioná **Exportar CSV** para descargar los movimientos en pesos que muestra la tabla. El archivo usa punto y coma y coma decimal para Excel en Argentina. En el historial de ahorros podés descargar un CSV separado en USD. Si Excel muestra una sola columna, importalo desde **Datos → Desde texto/CSV** y elegí UTF-8 y el delimitador punto y coma.
 7. Cambiá el aspecto con **Modo oscuro** o **Modo claro**.
 
+## Comprar o vender dólares
+
+En **Nuevo movimiento**, elegí **Compra de dólares** o **Venta de dólares** e ingresá el importe real en ambas monedas. Por ejemplo, registrar una compra de USD 100 por ARS 120.000 resta ARS 120.000 del saldo del mes y suma USD 100 al saldo de ahorros.
+
+La operación aparece como **Transferencias** en la tabla y también en el historial de ahorros. Ajusta ambos saldos sin cambiar los totales de ingresos y gastos ni el gráfico. Si editás o eliminás la operación desde cualquiera de las dos secciones, se actualizan ambos saldos. Cada CSV muestra el importe que corresponde a su moneda.
+
 ## Dónde se guardan los datos
 
 La aplicación guarda tus datos automáticamente con `localStorage`, en el navegador y perfil que estés usando. El código no envía información financiera a servidores externos. Los registros de una dirección web o navegador no aparecen automáticamente en otro. Si borrás los datos del sitio, también se borran sus registros. Para uso habitual, entrá siempre por la misma dirección, ya que el almacenamiento al abrir un archivo directamente depende del navegador.
