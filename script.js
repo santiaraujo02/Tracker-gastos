@@ -5,7 +5,7 @@ const categories = {
   income: ["Sueldo", "Trabajo independiente", "Inversiones", "Regalos", "Otros ingresos"],
   expense: ["Alimentación", "Vivienda", "Transporte", "Servicios", "Salud", "Educación", "Ocio", "Compras", "Otros gastos"]
 };
-const typeNames = { income: "Ingreso", expense: "Gasto", deposit: "Depósito", withdrawal: "Retiro" };
+const typeNames = { income: "Ingreso", expense: "Gasto", deposit: "Depósito", withdrawal: "Retiro", buyUsd: "Compra de dólares", sellUsd: "Venta de dólares" };
 const palette = ["#22856c", "#4783bb", "#775bd4", "#d48e28", "#c65c76", "#277c87", "#798f36", "#af6546", "#69788d"];
 const storageKey = "mis-finanzas.v1";
 const themeKey = "mis-finanzas.theme";
@@ -13,8 +13,24 @@ const money = Object.fromEntries(["ARS", "USD"].map((currency) => [
   currency, new Intl.NumberFormat("es-AR", { style: "currency", currency, currencyDisplay: "code" })
 ]));
 const formatMoney = (cents, currency = "ARS") => money[currency].format(cents / 100);
-const isPeso = (type) => Object.hasOwn(categories, type);
-const signed = (entry) => ["expense", "withdrawal"].includes(entry.type) ? -entry.cents : entry.cents;
+const transferCategory = "Transferencias";
+const isTransfer = (type) => type === "buyUsd" || type === "sellUsd";
+const isPeso = (type) => Object.hasOwn(categories, type) || isTransfer(type);
+const validCents = (cents) => Number.isSafeInteger(cents) && cents > 0 && cents <= 99_999_999_999_999;
+
+function signed(entry, currency = "ARS") {
+  if (isTransfer(entry.type)) {
+    return currency === "USD"
+      ? (entry.type === "buyUsd" ? entry.usdCents : -entry.usdCents)
+      : (entry.type === "buyUsd" ? -entry.cents : entry.cents);
+  }
+  return ["expense", "withdrawal"].includes(entry.type) ? -entry.cents : entry.cents;
+}
+
+function savingsEntries() {
+  return entries.filter((entry) => !isPeso(entry.type) || isTransfer(entry.type))
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
 const formatDate = (date) => date.split("-").reverse().join("/");
 const month = byId("month");
 const filter = byId("category-filter");
@@ -43,7 +59,8 @@ try {
     if (!Array.isArray(saved) || !saved.every((entry) => entry && typeof entry.id === "string"
       && Object.hasOwn(typeNames, entry.type) && Number.isSafeInteger(entry.cents) && entry.cents > 0
       && typeof entry.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(entry.date)
-      && typeof entry.description === "string" && typeof entry.category === "string")) {
+      && typeof entry.description === "string" && typeof entry.category === "string"
+      && (!isTransfer(entry.type) || validCents(entry.usdCents)))) {
       throw new Error("Formato inválido");
     }
     entries = saved;
@@ -87,7 +104,10 @@ function actions(entry) {
   for (const [label, handler] of [
     ["Editar", () => openEditor(entry.type, entry)],
     ["Eliminar", () => {
-      if (confirm(`¿Eliminar el registro «${entry.description}»?`)) {
+      const message = isTransfer(entry.type)
+        ? `¿Eliminar «${entry.description}» de los saldos en pesos y dólares?`
+        : `¿Eliminar el registro «${entry.description}»?`;
+      if (confirm(message)) {
         save(entries.filter((item) => item.id !== entry.id), "Registro eliminado.");
       }
     }]
@@ -136,11 +156,11 @@ function render() {
   const expense = expenses.reduce((total, entry) => total + entry.cents, 0);
   byId("income").textContent = formatMoney(income);
   byId("expense").textContent = formatMoney(expense);
-  byId("balance").textContent = formatMoney(income - expense);
+  byId("balance").textContent = formatMoney(monthly.reduce((total, entry) => total + signed(entry), 0));
   renderChart(expenses, expense);
 
-  const savings = entries.filter((entry) => !isPeso(entry.type)).sort((a, b) => b.date.localeCompare(a.date));
-  byId("usd-balance").textContent = formatMoney(savings.reduce((total, entry) => total + signed(entry), 0), "USD");
+  const savings = savingsEntries();
+  byId("usd-balance").textContent = formatMoney(savings.reduce((total, entry) => total + signed(entry, "USD"), 0), "USD");
   byId("export-savings").disabled = savings.length === 0;
   const history = byId("savings-list");
   history.replaceChildren();
@@ -151,7 +171,7 @@ function render() {
   }
   for (const entry of savings) {
     const item = document.createElement("li");
-    item.append(`${formatDate(entry.date)} · ${entry.description} · ${formatMoney(signed(entry), "USD")}`, actions(entry));
+    item.append(`${formatDate(entry.date)} · ${entry.description} · ${formatMoney(signed(entry, "USD"), "USD")}`, actions(entry));
     history.append(item);
   }
 
@@ -175,9 +195,18 @@ function render() {
 function syncForm(category) {
   const type = field("type").value;
   const pesos = isPeso(type);
-  byId("category-field").hidden = !pesos;
-  field("category").disabled = !pesos;
-  byId("amount-label").textContent = pesos ? "Monto en pesos (ARS)" : "Monto en dólares (USD)";
+  const transfer = isTransfer(type);
+  byId("category-field").hidden = !pesos || transfer;
+  field("category").disabled = !pesos || transfer;
+  byId("usd-field").hidden = !transfer;
+  field("usdAmount").disabled = !transfer;
+  if (transfer) {
+    const buying = type === "buyUsd";
+    byId("amount-label").textContent = buying ? "Pesos pagados (ARS)" : "Pesos recibidos (ARS)";
+    byId("usd-label").textContent = buying ? "Dólares recibidos (USD)" : "Dólares vendidos (USD)";
+  } else {
+    byId("amount-label").textContent = pesos ? "Monto en pesos (ARS)" : "Monto en dólares (USD)";
+  }
   options(field("category"), (categories[type] || []).map((value) => [value, value]));
   if (category && categories[type]?.includes(category)) field("category").value = category;
 }
@@ -195,6 +224,7 @@ function openEditor(type, entry) {
     ? `${month.value}-01` : today);
   field("description").value = entry?.description ?? "";
   field("amount").value = entry ? (entry.cents / 100).toFixed(2).replace(".", ",") : "";
+  field("usdAmount").value = entry?.usdCents ? (entry.usdCents / 100).toFixed(2).replace(".", ",") : "";
   syncForm(entry?.category);
   byId("form-error").hidden = true;
   dialog.showModal();
@@ -215,16 +245,24 @@ form.addEventListener("submit", (event) => {
   const date = field("date").value;
   const description = field("description").value.trim();
   const cents = parseCents(field("amount").value);
+  const transfer = isTransfer(type);
+  const usdCents = transfer ? parseCents(field("usdAmount").value) : null;
   const error = byId("form-error");
-  if (!description || !Number.isSafeInteger(cents) || cents <= 0 || cents > 99_999_999_999_999) {
-    error.textContent = "Ingresá una descripción y un monto positivo de hasta 12 cifras enteras y 2 decimales.";
+  if (!description || !validCents(cents) || (transfer && !validCents(usdCents))) {
+    error.textContent = transfer
+      ? "Ingresá una descripción y montos positivos en ambas monedas, con hasta 12 cifras enteras y 2 decimales."
+      : "Ingresá una descripción y un monto positivo de hasta 12 cifras enteras y 2 decimales.";
     error.hidden = false;
     return;
   }
   const entry = {
     id: editingId ?? (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`),
-    type, date, description, cents, category: isPeso(type) ? field("category").value : ""
+    type, date, description, cents, category: field("category").disabled ? "" : field("category").value
   };
+  if (transfer) {
+    entry.usdCents = usdCents;
+    entry.category = transferCategory;
+  }
   if (isPeso(type)) {
     month.value = date.slice(0, 7);
     if (filter.value && filter.value !== entry.category) filter.value = "";
@@ -243,7 +281,7 @@ function downloadCsv(records, currency, filename) {
   const header = ["Fecha", "Tipo", "Descripción", "Categoría", "Monto", "Moneda"].map((value) => csvCell(value)).join(";");
   const rows = records.map((entry) => [
     formatDate(entry.date), typeNames[entry.type], entry.description, entry.category,
-    (signed(entry) / 100).toFixed(2).replace(".", ","), currency
+    (signed(entry, currency) / 100).toFixed(2).replace(".", ","), currency
   ].map((value, index) => csvCell(value, index !== 4)).join(";"));
   const url = URL.createObjectURL(new Blob(["\uFEFF", [header, ...rows].join("\r\n"), "\r\n"], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a");
@@ -257,7 +295,7 @@ byId("export").addEventListener("click", () => {
   downloadCsv(filteredEntries(), "ARS", `mis-finanzas-${month.value}.csv`);
 });
 byId("export-savings").addEventListener("click", () => {
-  const savings = entries.filter((entry) => !isPeso(entry.type)).sort((a, b) => b.date.localeCompare(a.date));
+  const savings = savingsEntries();
   downloadCsv(savings, "USD", "mis-finanzas-ahorros-usd.csv");
 });
 
@@ -300,5 +338,5 @@ month.addEventListener("change", () => {
   render();
 });
 filter.addEventListener("change", render);
-options(filter, [["", "Todas"], ...Object.values(categories).flat().map((value) => [value, value])]);
+options(filter, [["", "Todas"], ...[...Object.values(categories).flat(), transferCategory].map((value) => [value, value])]);
 render();

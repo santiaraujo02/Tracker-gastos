@@ -29,7 +29,7 @@
       <input id="month" type="month" required>
     </div>
     <section class="metrics" aria-label="Totales del mes">
-      <article class="card balance"><span>Saldo del mes</span><strong id="balance"></strong><small>Ingresos menos gastos</small></article>
+      <article class="card balance"><span>Saldo del mes</span><strong id="balance"></strong><small>Ingresos, gastos y transferencias</small></article>
       <article class="card"><span class="income">↗ Ingresos</span><strong id="income"></strong><small>Total del mes en pesos</small></article>
       <article class="card"><span class="expense">↘ Gastos</span><strong id="expense"></strong><small>Total del mes en pesos</small></article>
     </section>
@@ -51,7 +51,7 @@
     </div>
     <section id="movimientos" class="card" aria-labelledby="movements-title">
       <div class="section-header">
-        <div><h2 id="movements-title">Movimientos</h2><p>Ingresos y gastos del período seleccionado.</p></div>
+        <div><h2 id="movements-title">Movimientos</h2><p>Ingresos, gastos y transferencias del período seleccionado.</p></div>
         <button id="export" class="secondary" type="button">↓ Exportar CSV</button>
       </div>
       <div class="filters"><label for="category-filter">Categoría</label><select id="category-filter"></select></div>
@@ -69,9 +69,10 @@
     <form id="entry-form">
       <div class="section-header"><h2 id="editor-title"></h2><button id="close-editor" class="secondary" type="button" aria-label="Cerrar">×</button></div>
       <div class="form-grid">
-        <label>Tipo<select name="type"><option value="expense">Gasto</option><option value="income">Ingreso</option><option value="deposit">Depósito en dólares</option><option value="withdrawal">Retiro en dólares</option></select></label>
+        <label>Tipo<select name="type"><option value="expense">Gasto</option><option value="income">Ingreso</option><option value="buyUsd">Compra de dólares</option><option value="sellUsd">Venta de dólares</option><option value="deposit">Depósito en dólares</option><option value="withdrawal">Retiro en dólares</option></select></label>
         <label>Fecha<input name="date" type="date" required min="1900-01-01" max="9999-12-31"></label>
         <label><span id="amount-label">Monto</span><input name="amount" type="text" inputmode="decimal" placeholder="Ej. 1250,50" maxlength="18" required></label>
+        <label id="usd-field" hidden><span id="usd-label">Monto en dólares (USD)</span><input name="usdAmount" type="text" inputmode="decimal" placeholder="Ej. 100,00" maxlength="18" required disabled></label>
         <label id="category-field">Categoría<select name="category"></select></label>
         <label class="full">Descripción<input name="description" maxlength="120" required></label>
       </div>
